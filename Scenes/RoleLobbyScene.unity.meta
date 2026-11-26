@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 23d5ba51c146eb046a665075f93b559d
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 347532
+  packageName: NGO Multiplayer Starter Pack - Lobby & Role System
+  packageVersion: 1.0.1
+  assetPath: Assets/UnityNGOStarterPack/Scenes/RoleLobbyScene.unity
+  uploadId: 849404

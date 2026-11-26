@@ -1,0 +1,75 @@
+using System;
+using Unity.Netcode;
+using UnityEngine;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+
+public class NetworkServer : IDisposable
+{
+    Dictionary<ulong, string> ClientIdToAuth = new Dictionary<ulong, string>();
+    Dictionary<string, UserData> AuthIdToUserData = new Dictionary<string, UserData>();
+    NetworkManager networkManager;
+    public NetworkServer(NetworkManager networkManager)
+    {
+        this.networkManager = networkManager;
+        networkManager.ConnectionApprovalCallback += ApprovalCheck;
+        networkManager.OnServerStarted += OnNetworkReady;
+    }
+
+    private void OnNetworkReady()
+    {
+        networkManager.OnClientDisconnectCallback += OnClientDisconnect;
+    }
+
+    private void OnClientDisconnect(ulong clientId)
+    {
+        if (ClientIdToAuth.TryGetValue(clientId, out string authId)) 
+        {
+            ClientIdToAuth.Remove(clientId);
+            AuthIdToUserData.Remove(authId);
+        }
+    }
+
+    public UserData GetUserDataByClientID(ulong clientID)
+    {
+        if(ClientIdToAuth.TryGetValue(clientID, out string authId))
+        {
+            if (AuthIdToUserData.TryGetValue(authId, out UserData data))
+            {
+                return data;
+            }
+            return null;
+        }
+        return null;
+    }
+
+    private void ApprovalCheck(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+    {
+        //getting the user data object as json and deserializing it
+        string payload = System.Text.Encoding.UTF8.GetString(request.Payload);
+        UserData userData = JsonUtility.FromJson<UserData>(payload);
+
+        //Add user data to lists
+        ClientIdToAuth[request.ClientNetworkId]=userData.userAuthId;
+        AuthIdToUserData[userData.userAuthId]=userData;
+
+        response.Approved = true;
+        response.Position = Spawnpoint.GetRandomSpawnPos();
+        response.Rotation = Quaternion.identity;
+        response.CreatePlayerObject = true;
+    }
+
+    public void Dispose()
+    {
+        if (networkManager != null)
+        {
+            networkManager.ConnectionApprovalCallback -= ApprovalCheck;
+            networkManager.OnClientDisconnectCallback -= OnClientDisconnect;
+            networkManager.OnServerStarted -= OnNetworkReady;
+            if (networkManager.IsListening)
+            {
+                networkManager.Shutdown();
+            }
+        }
+    }
+}
